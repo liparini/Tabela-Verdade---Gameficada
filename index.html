@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Gameficado Avançado - Tabela Verdade</title>
+<style>
+  body { font-family: Arial, sans-serif; margin:0; padding:0; background: linear-gradient(135deg, #f0f4f8, #dfe9f3); transition: background 0.5s; }
+  header { background: #673ab7; color: white; padding: 20px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
+  main { max-width: 900px; margin: auto; padding: 20px; background: white; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.15); margin-top: 20px; }
+  h2 { margin-top: 20px; text-align:center; }
+  .painel { display:flex; justify-content:center; gap:50px; margin:20px 0; font-size:32px; font-weight:bold; }
+  .valor { padding:20px 30px; border-radius:12px; text-align:center; color:white; transition: all 0.3s; cursor:pointer; }
+  .V { background-color:#4caf50; }
+  .F { background-color:#f44336; }
+  .operacao { background-color:#2196F3; color:white; font-size:28px; padding:20px 25px; border-radius:12px; position:relative; cursor:pointer; transition: all 0.3s; }
+  .operacao::after { content: attr(data-nome); position:absolute; bottom:-25px; left:50%; transform:translateX(-50%); background:#555; color:#fff; padding:3px 8px; border-radius:4px; font-size:14px; display:none; white-space: nowrap; }
+  .operacao:hover::after { display:block; }
+  .botoesCentro { display:flex; justify-content:space-between; margin-top:20px; align-items:center; }
+  select, input, button { padding:10px 15px; font-size:16px; margin-top:5px; border-radius:6px; border:1px solid #ccc; }
+  button { background:#4CAF50; color:white; border:none; cursor:pointer; transition: transform 0.2s; font-weight:bold; }
+  button:hover { transform: scale(1.05); }
+  #recomecarBtn { background:#f57c00; }
+  #recomecarBtn:hover { background:#ef6c00; }
+  .resultado { margin-top:20px; font-size:20px; font-weight:bold; text-align:center; min-height:80px; transition: all 0.5s; border-radius:12px; padding:15px; }
+  .certo { color: white; background-color: #4caf50; animation: acertoAnim 0.7s; }
+  .errado { color: white; background-color: #f44336; animation: erroAnim 0.7s; }
+  #historico { margin-top:20px; display:none; max-height:200px; overflow-y:auto; }
+  #historico table { width:100%; border-collapse: collapse; font-size:14px; }
+  #historico th, #historico td { border:1px solid #ccc; padding:6px; text-align:center; }
+  #historico th { background:#eee; }
+  #tabelaVer { margin-top:20px; display:none; text-align:center; }
+  #tabelaVer table { margin:auto; width:auto; border:1px solid #ccc; border-collapse:collapse; }
+  #tabelaVer th, #tabelaVer td { border:1px solid #ccc; padding:6px; text-align:center; }
+  #tabelaVer th { cursor:pointer; position:relative; }
+  #tabelaVer th::after { content: attr(data-nome); position:absolute; bottom:-20px; left:50%; transform:translateX(-50%); background:#555; color:#fff; padding:2px 6px; border-radius:4px; font-size:12px; display:none; white-space: nowrap; }
+  #tabelaVer th:hover::after { display:block; }
+  .placar { text-align:center; margin-top:15px; font-size:18px; }
+  @keyframes acertoAnim { 0% {transform: scale(1);} 50%{transform: scale(1.5) rotate(10deg);} 100%{transform: scale(1) rotate(0deg);} }
+  @keyframes erroAnim { 0% {transform: scale(1);} 50%{transform: scale(1.5) rotate(-10deg);} 100%{transform: scale(1) rotate(0deg);} }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Quiz Gameficado da Tabela Verdade</h1>
+  <p>Treine lógica de forma divertida e interativa!</p>
+</header>
+
+<main>
+  <section>
+    <h2>Registro do Jogador</h2>
+    <input type="text" id="nomeJogador" placeholder="Digite seu nome" />
+    <button onclick="registrarNome()">Começar</button>
+  </section>
+
+  <section id="quizSection" style="display:none;">
+    <h2>Desafio Automático</h2>
+    <div class="painel">
+      <div class="valor" id="valorA">V</div>
+      <div class="valor" id="valorB">V</div>
+      <div class="operacao" id="operacaoTexto" data-nome="A ∧ B">A ∧ B</div>
+    </div>
+
+    <div class="botoesCentro">
+      <button id="recomecarBtn" onclick="reiniciarQuiz()" disabled>Recomeçar Quiz</button>
+      <div>
+        <select id="resposta">
+          <option value="V">V (Verdadeiro)</option>
+          <option value="F">F (Falso)</option>
+        </select>
+        <button onclick="verificar()">Responder</button>
+      </div>
+    </div>
+
+    <div id="feedback" class="resultado"></div>
+
+    <div class="placar">
+      Questão: <span id="questaoAtual">0</span> / 30 | Acertos: <span id="acertos">0</span> | Erros: <span id="erros">0</span>
+    </div>
+
+    <div style="text-align:center; margin-top:10px;">
+      <button onclick="verHistorico()">Mostrar/Ocultar Histórico</button>
+      <button onclick="toggleTabela()">Mostrar/Ocultar Tabela Verdade</button>
+    </div>
+
+    <div id="historico">
+      <h3>Histórico de respostas</h3>
+      <table>
+        <thead>
+          <tr><th>Questão</th><th>A</th><th>B</th><th>Operação</th><th>Resposta</th><th>Correta</th><th>Explicação</th></tr>
+        </thead>
+        <tbody id="historicoBody"></tbody>
+      </table>
+    </div>
+
+    <div id="tabelaVer">
+      <h3>Tabela Verdade do Operador Atual</h3>
+      <table id="tabelaOperador"></table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  &copy; 2025 - Lógica Divertida
+</footer>
+
+<script>
+let acertos=0,erros=0,questaoAtual=0,historico=[],atual={},jogador='',tabelaVisivel=false,inicioQuiz;
+
+const operacoes=[
+  {nome:'A ∧ B',codigo:'and',descricao:'A ∧ B é verdadeiro somente se ambos A e B forem verdadeiros.',tabela:[['V','V','V'],['V','F','F'],['F','V','F'],['F','F','F']]},
+  {nome:'A ∨ B',codigo:'or',descricao:'A ∨ B é verdadeiro se pelo menos um entre A ou B for verdadeiro.',tabela:[['V','V','V'],['V','F','V'],['F','V','V'],['F','F','F']]},
+  {nome:'¬A',codigo:'notA',descricao:'¬A é a negação de A.',tabela:[['V','-','F'],['F','-','V']]},
+  {nome:'¬B',codigo:'notB',descricao:'¬B é a negação de B.',tabela:[['-','V','F'],['-','F','V']]},
+  {nome:'A ⊕ B',codigo:'xor',descricao:'A ⊕ B (XOR) é verdadeiro se A e B forem diferentes.',tabela:[['V','V','F'],['V','F','V'],['F','V','V'],['F','F','F']]},
+  {nome:'A → B',codigo:'cond',descricao:'A → B é falso somente se A for verdadeiro e B falso.',tabela:[['V','V','V'],['V','F','F'],['F','V','V'],['F','F','V']]},
+  {nome:'A ↔ B',codigo:'bicond',descricao:'A ↔ B é verdadeiro se A e B forem iguais.',tabela:[['V','V','V'],['V','F','F'],['F','V','F'],['F','F','V']]}
+];
+
+// >>> NOVO: nomes completos dos operadores para o hint <<<
+const nomesOperadores = {
+  and: 'Conjunção (AND)',
+  or: 'Disjunção (OR)',
+  notA: 'Negação de A',
+  notB: 'Negação de B',
+  xor: 'Disjunção Exclusiva (XOR)',
+  cond: 'Condicional (Se... então)',
+  bicond: 'Bicondicional (Se e somente se)'
+};
+
+function registrarNome(){
+  const input=document.getElementById('nomeJogador').value.trim();
+  if(input===''){ alert('Digite seu nome!'); return; }
+  jogador=input;
+  document.getElementById('quizSection').style.display='block';
+
+  // Inicializa o quiz
+  acertos=0; erros=0; questaoAtual=0; historico=[]; inicioQuiz=null;
+  document.getElementById("acertos").textContent=acertos;
+  document.getElementById("erros").textContent=erros;
+  document.getElementById("questaoAtual").textContent=questaoAtual;
+  document.getElementById('recomecarBtn').disabled=true;
+
+  sortear();
+}
+
+function sortear(){
+  if(questaoAtual>=30){ finalizarQuiz(); return; }
+  const valores=['V','F'];
+  const a=valores[Math.floor(Math.random()*2)];
+  const b=valores[Math.floor(Math.random()*2)];
+  const op=operacoes[Math.floor(Math.random()*operacoes.length)];
+  atual={a,b,op};
+
+  document.getElementById("valorA").textContent=a;
+  document.getElementById("valorA").className='valor '+a;
+  document.getElementById("valorB").textContent=b;
+  document.getElementById("valorB").className='valor '+b;
+  document.getElementById("operacaoTexto").textContent=op.nome;
+  document.getElementById("operacaoTexto").className='operacao';
+
+  // >>> ALTERADO: hint com NOME COMPLETO (sem a descrição)
+  document.getElementById("operacaoTexto").setAttribute('data-nome', nomesOperadores[op.codigo]);
+
+  document.getElementById("resposta").value='V';
+  document.getElementById("feedback").textContent='';
+  questaoAtual++;
+  document.getElementById("questaoAtual").textContent=questaoAtual;
+
+  if(!inicioQuiz) inicioQuiz=new Date();
+
+  mostrarTabela(op);
+}
+
+function verificar(){
+  const A=atual.a==='V',B=atual.b==='V',op=atual.op.codigo,respAluno=document.getElementById("resposta").value;
+  let correto;
+  switch(op){
+    case "and": correto=(A&&B)?'V':'F'; break;
+    case "or": correto=(A||B)?'V':'F'; break;
+    case "notA": correto=!A?'V':'F'; break;
+    case "notB": correto=!B?'V':'F'; break;
+    case "xor": correto=(A!==B)?'V':'F'; break;
+    case "cond": correto=!A||B?'V':'F'; break;
+    case "bicond": correto=(A===B)?'V':'F'; break;
+  }
+
+  let explicacaoPratica='';
+  switch(op){
+    case 'and': explicacaoPratica='Ex: A∧B é verdadeiro apenas se ambos forem verdadeiros.'; break;
+    case 'or': explicacaoPratica='Ex: A∨B é verdadeiro se pelo menos um for verdadeiro.'; break;
+    case 'notA': explicacaoPratica='Ex: ¬A significa o contrário de A.'; break;
+    case 'notB': explicacaoPratica='Ex: ¬B significa o contrário de B.'; break;
+    case 'xor': explicacaoPratica='Ex: A⊕B é verdadeiro se apenas um for verdadeiro.'; break;
+    case 'cond': explicacaoPratica='Ex: A→B é falso se A for verdadeiro e B falso.'; break;
+    case 'bicond': explicacaoPratica='Ex: A↔B é verdadeiro quando A e B têm o mesmo valor.'; break;
+  }
+
+  const feedback=document.getElementById("feedback");
+  if(respAluno===correto){
+    feedback.innerHTML=`✅ ACERTOU! Resultado: ${correto}<br><i>${atual.op.descricao}</i><br>${explicacaoPratica}`;
+    feedback.className='resultado certo';
+    acertos++;
+    document.body.style.background = `linear-gradient(135deg, #4caf50, #81c784)`;
+  } else {
+    feedback.innerHTML=`❌ ERROU! O correto é: ${correto}<br><i>${atual.op.descricao}</i><br>${explicacaoPratica}`;
+    feedback.className='resultado errado';
+    erros++;
+    document.body.style.background = `linear-gradient(135deg, #f44336, #e57373)`;
+  }
+
+  historico.push({questao:questaoAtual,a:atual.a,b:atual.b,operacao:atual.op.nome,resp:respAluno,correto,explicacao:feedback.innerHTML});
+  document.getElementById("acertos").textContent=acertos;
+  document.getElementById("erros").textContent=erros;
+
+  setTimeout(()=>{ document.body.style.background = 'linear-gradient(135deg, #f0f4f8, #dfe9f3)'; sortear(); },1500);
+}
+
+function verHistorico(){
+  const histDiv=document.getElementById('historico');
+  const tbody=document.getElementById('historicoBody');
+  tbody.innerHTML='';
+  historico.forEach(h=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${h.questao}</td><td>${h.a}</td><td>${h.b}</td><td>${h.operacao}</td><td>${h.resp}</td><td>${h.correto}</td><td>${h.explicacao}</td>`;
+    tbody.appendChild(tr);
+  });
+  histDiv.style.display=histDiv.style.display==='none'?'block':'none';
+}
+
+function mostrarTabela(op){
+  const tabelaDiv=document.getElementById('tabelaVer');
+  const tabela=document.getElementById('tabelaOperador');
+  tabela.innerHTML='';
+  let html='<tr>';
+  if(op.codigo==='notA') html+='<th data-nome="Negação de A">A</th><th data-nome="Negação de A">¬A</th>';
+  else if(op.codigo==='notB') html+='<th data-nome="Negação de B">B</th><th data-nome="Negação de B">¬B</th>';
+  else html+=`<th data-nome="A">A</th><th data-nome="B">B</th><th data-nome="${nomesOperadores[op.codigo]}">${op.nome}</th>`;
+  html+='</tr>';
+  op.tabela.forEach(linha=>{ html+='<tr>'+linha.map(v=>`<td>${v}</td>`).join('')+'</tr>'; });
+  tabela.innerHTML=html;
+  tabelaDiv.style.display=tabelaVisivel?'block':'none';
+}
+
+function toggleTabela(){
+  tabelaVisivel=!tabelaVisivel;
+  document.getElementById('tabelaVer').style.display=tabelaVisivel?'block':'none';
+}
+
+function reiniciarQuiz(){
+  acertos=0; erros=0; questaoAtual=0; historico=[]; inicioQuiz=null;
+  document.getElementById("acertos").textContent=acertos;
+  document.getElementById("erros").textContent=erros;
+  document.getElementById("questaoAtual").textContent=questaoAtual;
+  document.getElementById('recomecarBtn').disabled=true;
+  document.body.style.background = 'linear-gradient(135deg, #f0f4f8, #dfe9f3)';
+  sortear();
+}
+
+function finalizarQuiz(){
+  const fim=new Date();
+  const tempoTotal=Math.floor((fim-inicioQuiz)/1000);
+  const tentativa={nome:jogador,acertos,erros,tempo:tempoTotal,data:fim.toLocaleString(),historico};
+  let todasTentativas=JSON.parse(localStorage.getItem('tentativas'))||[];
+  todasTentativas.push(tentativa);
+  localStorage.setItem('tentativas',JSON.stringify(todasTentativas));
+  document.getElementById('recomecarBtn').disabled=false;
+  alert(`🎉 Quiz finalizado! Tempo total: ${tempoTotal} segundos.`);
+}
+</script>
+
+</body>
+</html>
